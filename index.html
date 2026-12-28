@@ -42,9 +42,9 @@ li{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bott
 #bin{height:min(60vh,460px);min-height:320px;position:relative;touch-action:none;perspective:900px;perspective-origin:50% 35%;user-select:none;-webkit-user-select:none}
 .b{position:absolute;left:50%;top:13%;width:var(--w);height:var(--w);margin-left:calc(var(--w)/-2);transform-origin:bottom;background:var(--c);box-shadow:0 -1px 0 #fff5,0 0 10px #0008;overflow:hidden;color:#fff;padding:14px;font-size:20px}
 .b img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;-webkit-touch-callout:none}
-#az{display:flex;flex-wrap:wrap;justify-content:center}#az button{border:0;padding:6px 7px}#az [aria-current=true]{text-decoration:underline}
+#az{display:flex;justify-content:safe center;overflow-x:auto;position:relative}#az button{flex:none;border:0;padding:8px 9px}#az [aria-current=true]{font-weight:700;text-decoration:underline}
 #cap small{display:block;color:var(--mut)}
-.crate{display:none}@media(orientation:landscape){.crate{display:block}.row.crate{display:flex}#bin,#az{display:none}#stage{height:max(200px,calc(100vh - 190px))}}
+.crate{display:none}@media(orientation:landscape){.crate{display:block}.row.crate{display:flex}#bin{display:none}#stage{height:max(160px,calc(100vh - 235px));min-height:0}}
 </style></head><body><main>
 <form id="setup"><p>Connect your Discogs collection. Your token stays on this device.</p><input id="u" value="xplosek" aria-label="Discogs username" autocapitalize="off" required><input id="t" type="password" placeholder="Personal access token" aria-label="Personal access token" required><button>Load my records</button></form>
 <p id="msg" role="status"></p><div id="app" hidden>
@@ -69,10 +69,13 @@ function filter(){const q=$('q').value.toLowerCase(),o=$('o').value;
 L=D.filter(r=>(r.a+' '+r.t+' '+r.l+' '+r.y).toLowerCase().includes(q));
 L.sort((x,y)=>o=='d'?y.d.localeCompare(x.d):o=='y'?(x.y||9999)-(y.y||9999):key(x.a).localeCompare(key(y.a))||x.y-y.y);
 pos=0;cards.forEach(e=>e.remove());cards.clear();
-$('az').innerHTML=o=='a'?[...new Set(L.map(letter))].map(c=>`<button type="button">${esc(c)}</button>`).join(''):'';
+$('az').dataset.on='';$('az').innerHTML=o!='d'?[...new Set(L.map(tag))].map(c=>`<button type="button">${esc(c)}</button>`).join(''):'';
 S.innerHTML=L.map(r=>`<div class="s" style="--c:${col(r)};${r.img?`--art:url('${esc(r.img)}')`:''}"><div class="f"><span>${esc(r.a+'  '+r.t)}</span>${r.img?`<img loading="lazy" src="${esc(r.img)}" alt="" onerror="this.remove()">`:''}</div><em class="e">${esc(r.a+'  '+r.t)}</em></div>`).join('');draw()}
 const portrait=()=>matchMedia('(orientation:portrait)').matches;
 const letter=r=>key(r.a)[0].toUpperCase();
+const tag=r=>$('o').value=='y'?String(r.y||'?'):letter(r);
+function mark(r){const az=$('az');let on;[...az.children].forEach(b=>{const c=!!r&&b.textContent==tag(r);b.setAttribute('aria-current',c);if(c)on=b});
+if(on&&on.textContent!==az.dataset.on){az.dataset.on=on.textContent;az.scrollLeft=on.offsetLeft-az.clientWidth/2+on.offsetWidth/2}}
 const B=$('bin'),cards=new Map();
 function draw(){portrait()?drawBin():drawCrate()}
 function drawBin(){pos=clamp(pos,0,Math.max(0,L.length-1));
@@ -86,7 +89,7 @@ e.style.transform=`translateY(${-back*6}px) translateZ(${-back*12}px) rotateX(${
 e.style.filter=`brightness(${d<0?1-f*.6:1-Math.min(back,8)*.04})`}
 cards.forEach((e,r)=>{if(!keep.has(r)){e.remove();cards.delete(r)}});
 const n=Math.round(pos),r=L[n];$('cap').innerHTML=r?`<b>${esc(r.a)}</b>${esc(r.t)}<small>${n+1} / ${L.length}</small>`:'No matches. Try another search.';
-[...$('az').children].forEach(b=>b.setAttribute('aria-current',!!r&&b.textContent==letter(r)))}
+mark(r)}
 function settle(t){cancelAnimationFrame(raf);t=clamp(Math.round(t),0,Math.max(0,L.length-1));const step=()=>{pos+=(t-pos)*.2;if(Math.abs(t-pos)<.005)pos=t;draw();if(pos!==t)raf=requestAnimationFrame(step)};step()}
 let y=null,y0=0,p0=0,v=0,ly=0;
 B.onpointerdown=e=>{cancelAnimationFrame(raf);B.setPointerCapture(e.pointerId);y=y0=ly=e.clientY;p0=pos;v=0};
@@ -94,7 +97,7 @@ B.onpointermove=e=>{if(y===null)return;v=(e.clientY-ly)/130;ly=e.clientY;pos=p0+
 B.onpointerup=e=>{if(y===null)return;y=null;if(Math.abs(e.clientY-y0)<8){const r=L[Math.round(pos)];if(r)open_(r)}else settle(pos+clamp(v*7,-8,8))};
 B.onpointercancel=()=>{y=null;settle(pos)};
 B.onkeydown=e=>{if(e.key=='ArrowDown')settle(Math.round(pos)+1);else if(e.key=='ArrowUp')settle(Math.round(pos)-1);else if(e.key=='Enter'&&L[Math.round(pos)])open_(L[Math.round(pos)])};
-$('az').onclick=e=>{if(e.target.tagName=='BUTTON'){const k=L.findIndex(r=>letter(r)==e.target.textContent);if(k>=0){cancelAnimationFrame(raf);pos=k;draw()}}};
+$('az').onclick=e=>{if(e.target.tagName=='BUTTON'){const k=L.findIndex(r=>tag(r)==e.target.textContent);if(k>=0){cancelAnimationFrame(raf);vel=0;pos=k;draw()}}};
 function drawCrate(){const zz=Math.min(z,1);pos=clamp(pos,0,Math.max(0,L.length-1));
 const g=gap();H=Math.min((S.clientHeight-10)/1.4,240);P0=H*1.9;const w=lerp(16,H,clamp(zz*1.5,0,1));
 S.style.perspective=P0+'px';S.style.setProperty('--t',Math.max(3,H*.025)*zz+'px');
@@ -105,6 +108,7 @@ e.classList.toggle('r',d>=0);
 e.style.zIndex=1000-Math.round(Math.abs(d)*4);
 e.style.transform=`translateX(${x}px) rotateY(${(d<0?1:-1)*zz*90}deg)`});
 const r=L[Math.round(pos)];$('cap').innerHTML=!r?'No matches. Try another search.':zz<.5?`<b>${esc(r.t)}</b>${esc(r.a)}`:`<b>${esc(key(r.a)[0].toUpperCase())}</b>`;
+mark(r);
 $('z').textContent=zz<.5?'Spread out':'Stack up'}
 function zoomTo(t){cancelAnimationFrame(za);const step=()=>{z+=(t-z)*.22;if(Math.abs(t-z)<.01)z=t;draw();if(z!==t)za=requestAnimationFrame(step)};step()}
 function fling(){vel*=.95;pos+=vel;draw();if(Math.abs(vel)>.01&&pos>0&&pos<L.length-1)raf=requestAnimationFrame(fling)}
