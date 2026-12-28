@@ -41,7 +41,7 @@ li{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bott
 <div class="bar"><input id="q" type="search" placeholder="Search records" aria-label="Search records"><select id="o" aria-label="Sort by"><option value="a">Artist</option><option value="y">Year</option><option value="d">Newest added</option></select></div>
 <div id="stage" tabindex="0" aria-label="Record crate. Drag to browse, pinch to zoom, tap to open."></div>
 <div id="cap" aria-live="polite"></div>
-<div class="row"><span>Zoom</span><input id="z" type="range" min="0" max="1" step="0.01" value="0.7" aria-label="Zoom"></div>
+<div class="row" style="justify-content:center"><button id="z" type="button">Stack up</button></div>
 <p><button id="sync">Sync with Discogs</button> <button id="forget">Forget token</button></p></div></main><div id="det" role="dialog" aria-modal="true" hidden></div>
 <script>
 let D=[];
@@ -49,39 +49,45 @@ const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"]/g,c=>'&
 const hue=s=>[...s].reduce((h,c)=>(h*31+c.charCodeAt(0))%360,7);
 const col=r=>`hsl(${hue(r.a+r.t)} 42% 32%)`;
 const key=s=>s.replace(/^(the|a) /i,'');
-let L=[],pos=0,z=.7,vel=0,raf;
+let L=[],pos=0,z=1,vel=0,raf;
 const lerp=(a,b,t)=>a+(b-a)*t,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const S=$('stage');
-const gap=()=>lerp(17,56,z);
+const gap=()=>lerp(17,28,z);
+let P0=450,H=230,za;
 function filter(){const q=$('q').value.toLowerCase(),o=$('o').value;
 L=D.filter(r=>(r.a+' '+r.t+' '+r.l+' '+r.y).toLowerCase().includes(q));
 L.sort((x,y)=>o=='d'?y.d.localeCompare(x.d):o=='y'?(x.y||9999)-(y.y||9999):key(x.a).localeCompare(key(y.a))||x.y-y.y);
 pos=0;S.innerHTML=L.map(r=>`<div class="s" style="--c:${col(r)}"><span>${esc(r.a+'  '+r.t)}</span>${r.img?`<img loading="lazy" src="${esc(r.img)}" alt="" onerror="this.remove()">`:''}</div>`).join('');draw()}
 function draw(){pos=clamp(pos,0,Math.max(0,L.length-1));
-const g=gap(),H=Math.min(S.clientHeight-30,250),w=lerp(16,H,z);
+const g=gap();H=Math.min((S.clientHeight-10)/1.4,240);P0=H*1.9;const w=lerp(16,H,clamp(z*1.5,0,1));
+S.style.perspective=P0+'px';
 S.style.setProperty('--h',H+'px');S.style.setProperty('--w',w+'px');S.style.setProperty('--o',clamp(z*2.5,0,1));S.style.setProperty('--so',clamp(1-z*3,0,1));
-const half=S.clientWidth/2+H;
-[...S.children].forEach((e,k)=>{const d=k-pos,x=d*g;e.hidden=Math.abs(x)>half;if(e.hidden)return;
-const near=clamp(1-Math.abs(d),0,1);
-e.style.zIndex=1000-Math.round(Math.abs(d)*2);
-e.style.transform=`translateX(${x+clamp(d,-1,1)*z*34}px) translateZ(${near*z*70}px) rotateY(${z*lerp(68,28,near)}deg)`});
-const r=L[Math.round(pos)];$('cap').innerHTML=r?`<b>${esc(r.t)}</b>${esc(r.a)}`:'No matches. Try another search.'}
-function setZoom(v){z=clamp(v,0,1);$('z').value=z;draw()}
-function fling(){vel*=.93;pos+=vel;draw();if(Math.abs(vel)>.02&&pos>0&&pos<L.length-1)raf=requestAnimationFrame(fling);else{pos=Math.round(pos);draw()}}
+const max=S.clientWidth/2*(1+z*.3)+40;
+[...S.children].forEach((e,k)=>{const d=k-pos,x=d*g+clamp(d,-1,1)*z*10;e.hidden=Math.abs(x)>max;if(e.hidden)return;
+e.style.zIndex=1000-Math.round(Math.abs(d)*4);
+e.style.transform=`translateX(${x}px) rotateY(${(d<0?1:-1)*z*90}deg)`});
+const r=L[Math.round(pos)];$('cap').innerHTML=!r?'No matches. Try another search.':z<.5?`<b>${esc(r.t)}</b>${esc(r.a)}`:`<b>${esc(key(r.a)[0].toUpperCase())}</b>`;
+$('z').textContent=z<.5?'Spread out':'Stack up'}
+function zoomTo(t){cancelAnimationFrame(za);const step=()=>{z+=(t-z)*.22;if(Math.abs(t-z)<.01)z=t;draw();if(z!==t)za=requestAnimationFrame(step)};step()}
+function fling(){vel*=.95;pos+=vel;draw();if(Math.abs(vel)>.01&&pos>0&&pos<L.length-1)raf=requestAnimationFrame(fling)}
+function hit(px){const b=S.getBoundingClientRect(),X=px-b.left-b.width/2;
+if(z<.5)return Math.round(pos+X/gap());
+const d=Math.max(0,Math.abs(X)*(P0-H/2)/P0-10)/gap();return X<0?Math.floor(pos-d):Math.ceil(pos+d)}
 const P=new Map();let pinch=0,moved=0,last=0;
 const dist=()=>{const[a,b]=[...P.values()];return Math.hypot(a.x-b.x,a.y-b.y)};
-S.onpointerdown=e=>{cancelAnimationFrame(raf);S.setPointerCapture(e.pointerId);P.set(e.pointerId,{x:e.clientX,y:e.clientY});if(P.size==1){moved=0;vel=0}if(P.size==2){pinch=dist();moved=99}};
+S.onpointerdown=e=>{cancelAnimationFrame(raf);cancelAnimationFrame(za);S.setPointerCapture(e.pointerId);P.set(e.pointerId,{x:e.clientX,y:e.clientY});if(P.size==1){moved=0;vel=0}if(P.size==2){pinch=dist();moved=99}};
 S.onpointermove=e=>{const p=P.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x;p.x=e.clientX;p.y=e.clientY;
-if(P.size==2){const n=dist();setZoom(z+(n-pinch)/220);pinch=n}else{moved+=Math.abs(dx);vel=-dx/gap();pos+=vel;last=e.timeStamp;draw()}};
-function up(e){if(!P.delete(e.pointerId)||P.size)return;
-if(e.type=='pointerup'&&moved<8){const b=S.getBoundingClientRect(),k=clamp(Math.round(pos+(e.clientX-b.left-b.width/2)/gap()),0,L.length-1),was=Math.round(pos);
-if(!L[k])return;pos=k;if(z<.3){setZoom(.75)}else{draw();if(k==was||Math.abs(k-was)<2)open_(L[k])}}
+if(P.size==2){const n=dist();z=clamp(z+(n-pinch)/180,0,1);pinch=n;draw()}else{moved+=Math.abs(dx);vel=-dx/lerp(17,45,z);pos+=vel;last=e.timeStamp;draw()}};
+let pinched=false;
+function up(e){if(P.size==2)pinched=true;if(!P.delete(e.pointerId)||P.size)return;
+if(pinched){pinched=false;vel=0;zoomTo(z>.5?1:0);return}
+if(e.type=='pointerup'&&moved<8){const k=clamp(hit(e.clientX),0,L.length-1);if(!L[k])return;if(z<.5){pos=k;zoomTo(1)}else open_(L[k])}
 else{if(e.timeStamp-last>80)vel=0;fling()}}
 S.onpointerup=S.onpointercancel=up;
-S.addEventListener('wheel',e=>{e.preventDefault();if(e.ctrlKey)setZoom(z-e.deltaY/200);else{pos+=(e.deltaX||e.deltaY)/60;draw()}},{passive:false});
+S.addEventListener('wheel',e=>{e.preventDefault();if(e.ctrlKey)zoomTo(e.deltaY<0?1:0);else{pos+=(e.deltaX||e.deltaY)/60;draw()}},{passive:false});
 document.addEventListener('gesturestart',e=>e.preventDefault());
 S.onkeydown=e=>{if(e.key=='ArrowRight')pos++;else if(e.key=='ArrowLeft')pos--;else if(e.key=='Enter'){const r=L[Math.round(pos)];if(r)open_(r);return}else return;pos=Math.round(pos);draw()};
-$('z').oninput=()=>setZoom(+$('z').value);addEventListener('resize',draw);
+$('z').onclick=()=>zoomTo(z<.5?1:0);addEventListener('resize',draw);
 $('q').oninput=$('o').onchange=filter;
 const list=a=>`<dl>${a.filter(x=>x[1]).map(x=>`<dt>${esc(x[0])}</dt><dd>${esc(x[1])}</dd>`).join('')}</dl>`;
 let cur;
