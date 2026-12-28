@@ -37,7 +37,7 @@ li{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bott
 @media(orientation:landscape) and (max-height:520px){#det{display:grid;grid-template-columns:40% 1fr;gap:0 20px;align-content:start}#det>.x{grid-column:1/-1;justify-self:start}.art{width:min(30vw,220px)}}
 #stage .s{background:none;box-shadow:none;overflow:visible;transform-style:preserve-3d;display:block}
 .f{position:absolute;inset:0;overflow:hidden;background:var(--c);box-shadow:inset 0 0 0 1px #fff3;transform:translateZ(var(--t))}
-.e{position:absolute;top:0;left:0;width:var(--t);height:100%;overflow:hidden;writing-mode:vertical-rl;white-space:nowrap;font:700 calc(var(--t)*.9)/var(--t) 'Bricolage Grotesque',system-ui,sans-serif;text-align:center;color:#fff;text-shadow:0 0 3px #000;background:linear-gradient(#0006,#0006),var(--art,none) left/cover,var(--c);box-shadow:inset 0 0 0 1px #fff4;transform-origin:left;transform:rotateY(-90deg);opacity:var(--o)}
+.e{position:absolute;top:0;left:0;width:var(--t);height:100%;overflow:hidden;writing-mode:vertical-rl;white-space:nowrap;padding-top:8px;font:400 var(--fs)/var(--t) 'Bricolage Grotesque',system-ui,sans-serif;display:flex;gap:6px;padding-bottom:8px;color:#fff;text-shadow:0 0 3px #000;background:linear-gradient(#0006,#0006),var(--art,none) left/cover,var(--c);box-shadow:inset 0 0 0 1px #fff4;transform-origin:left;transform:rotateY(-90deg);opacity:var(--o)}
 .s.r .e{left:auto;right:0;transform-origin:right;transform:rotateY(90deg)}
 #bin{height:min(60vh,460px);min-height:320px;position:relative;touch-action:none;perspective:900px;perspective-origin:50% 35%;user-select:none;-webkit-user-select:none}
 .b{position:absolute;left:50%;top:13%;width:var(--w);height:var(--w);margin-left:calc(var(--w)/-2);transform-origin:bottom;background:var(--c);box-shadow:0 -1px 0 #fff5,0 0 10px #0008;overflow:hidden;color:#fff;padding:14px;font-size:20px}
@@ -52,6 +52,7 @@ main{max-width:none;padding:4px max(12px,env(safe-area-inset-right,0px)) 2px max
 #app>p,#app>.row.crate,#cap:empty{display:none}#cap{min-height:0}
 .bar input,.bar select{padding:4px 10px;font-size:16px}
 #az button{padding:3px 8px}}
+x-n{flex:1;min-height:0;overflow:hidden;text-overflow:ellipsis}x-a{font-weight:700}x-c{flex:none;max-height:28%;overflow:hidden;text-overflow:ellipsis;opacity:.8}
 </style></head><body><main>
 <form id="setup"><p>Connect your Discogs collection. Your token stays on this device.</p><input id="u" value="xplosek" aria-label="Discogs username" autocapitalize="off" required><input id="t" type="password" placeholder="Personal access token" aria-label="Personal access token" required><button>Load my records</button></form>
 <p id="msg" role="status"></p><div id="app" hidden>
@@ -79,7 +80,7 @@ L=D.filter(r=>(r.a+' '+r.t+' '+r.l+' '+r.y).toLowerCase().includes(q));
 L.sort((x,y)=>o=='d'?y.d.localeCompare(x.d):o=='y'?(x.y||9999)-(y.y||9999):key(x.a).localeCompare(key(y.a))||x.y-y.y);
 pos=0;cards.forEach(e=>e.remove());cards.clear();
 $('az').dataset.on='';$('az').innerHTML=o!='d'?[...new Set(L.map(tag))].map(c=>`<button type="button">${esc(c)}</button>`).join(''):'';
-S.innerHTML=L.map(r=>`<div class="s" style="--c:${col(r)};${r.img?`--art:url('${esc(r.img)}')`:''}"><div class="f"><span>${esc(r.a+'  '+r.t)}</span>${r.img?`<img loading="lazy" src="${esc(r.img)}" alt="" onerror="this.remove()">`:''}</div><em class="e">${esc(r.a+'  '+r.t)}</em></div>`).join('');draw()}
+S.innerHTML=L.map(r=>`<div class="s" style="--c:${col(r)};${r.img?`--art:url('${esc(r.img)}')`:''}"><div class="f"><span>${esc(r.a+'  '+r.t)}</span>${r.img?`<img loading="lazy" src="${esc(r.img)}" alt="" onerror="this.remove()">`:''}</div><em class="e"><x-n><x-a>${esc(r.a)}</x-a> • ${esc(r.t)}</x-n><x-c>${esc(r.c)}</x-c></em></div>`).join('');draw()}
 const portrait=()=>matchMedia('(orientation:portrait)').matches;
 const letter=r=>key(r.a)[0].toUpperCase();
 const tag=r=>$('o').value=='y'?String(r.y||'?'):letter(r);
@@ -110,7 +111,7 @@ $('az').onclick=e=>{if(e.target.tagName=='BUTTON'){const k=L.findIndex(r=>tag(r)
 function drawCrate(){const zz=Math.min(z,1);pos=clamp(pos,0,Math.max(0,L.length-1));
 H=Math.min((S.clientHeight-10)/1.4,420);P0=H*1.9;const g=gap(),T=thick(zz);
 S.style.perspective=P0+'px';
-for(const[n,v]of[['--t',T+'px'],['--h',H+'px'],['--w',H+'px'],['--o',1],['--so',0]])S.style.setProperty(n,v);
+for(const[n,v]of[['--t',T+'px'],['--h',H+'px'],['--w',H+'px'],['--fs',T*lerp(.55,.85,zz)+'px'],['--o',1],['--so',0]])S.style.setProperty(n,v);
 const max=S.clientWidth/2*1.3+g;
 [...S.children].forEach((e,k)=>{const d=k-pos,x=d*g+clamp(d,-1,1)*zz*H*.06,side=d<0?-1:1;e.hidden=Math.abs(x)>max;if(e.hidden)return;
 e.classList.toggle('r',d>=0);
