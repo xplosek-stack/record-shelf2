@@ -1,0 +1,72 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Record shelf</title>
+<meta name="claude:search" content="A vinyl record collection viewer. Flip through sleeves like a record crate, jump along a shelf of spines, search, sort and see pressing details. A dark, cover-flow style Discogs shelf.">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#ece9e4;--fg:#201d22;--mut:#6a646e;--line:#cdc8c2;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#17151a;--fg:#f0ecf2;--mut:#a29ba8;--line:#38333d;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#17151a;--fg:#f0ecf2;--mut:#a29ba8;--line:#38333d;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.4 'Bricolage Grotesque',system-ui,sans-serif}
+main{max-width:720px;margin:auto;padding:12px}
+.bar{display:flex;gap:8px}input,select,button{font:inherit;color:var(--fg);background:transparent;border:1px solid var(--line);border-radius:8px;padding:9px 11px}input{flex:1;min-width:0}
+#stage{height:300px;position:relative;overflow:hidden;perspective:900px;touch-action:pan-y;cursor:grab;user-select:none}
+.s{position:absolute;left:50%;top:40px;width:220px;height:220px;margin-left:-110px;padding:14px;display:flex;flex-direction:column;justify-content:space-between;background:var(--c);color:#fff;transition:transform .3s;box-shadow:0 8px 20px #0007;overflow:hidden}
+.s b{font-size:23px;line-height:1.1}.s i{font-style:normal}
+#shelf{display:flex;overflow-x:auto;height:150px;border-bottom:6px solid var(--line);gap:1px}
+.p{flex:0 0 17px;height:100%;border:0;border-radius:2px 2px 0 0;padding:4px 0;background:var(--c);color:#fff;font-size:10px;writing-mode:vertical-rl;white-space:nowrap;overflow:hidden}
+.p[aria-current=true]{outline:2px solid var(--fg);outline-offset:-2px}
+h1{font-size:24px;margin:14px 0 0;line-height:1.15}p{margin:2px 0;color:var(--mut)}
+dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:12px 0}dt{color:var(--mut)}dd{margin:0;overflow-wrap:anywhere}
+a{color:var(--fg)}.nav{display:flex;justify-content:space-between;align-items:center;margin:6px 0}
+.s img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+#setup{display:grid;gap:8px;margin:12px 0}[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){.s{transition:none}}
+</style></head><body><main>
+<form id="setup"><p>Connect your Discogs collection. Your token stays on this device.</p><input id="u" value="xplosek" aria-label="Discogs username" autocapitalize="off" required><input id="t" type="password" placeholder="Personal access token" aria-label="Personal access token" required><button>Load my records</button></form>
+<p id="msg" role="status"></p><div id="app" hidden>
+<div class="bar"><input id="q" type="search" placeholder="Search records" aria-label="Search records"><select id="o" aria-label="Sort by"><option value="a">Artist</option><option value="y">Year</option><option value="d">Newest added</option></select></div>
+<div id="stage" tabindex="0" aria-label="Flip through sleeves"></div>
+<div class="nav"><button id="prev">Previous</button><span id="n"></span><button id="next">Next</button></div>
+<div id="shelf"></div><div id="info"></div><p><button id="sync">Sync with Discogs</button> <button id="forget">Forget token</button></p></div></main>
+<script>
+let D=[];
+const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+const hue=s=>[...s].reduce((h,c)=>(h*31+c.charCodeAt(0))%360,7);
+const col=r=>`hsl(${hue(r.a+r.t)} 42% 32%)`;
+const key=s=>s.replace(/^(the|a) /i,'');
+let L=[],i=0;
+function filter(){const q=$('q').value.toLowerCase(),o=$('o').value;
+L=D.filter(r=>(r.a+' '+r.t+' '+r.l+' '+r.y).toLowerCase().includes(q));
+L.sort((x,y)=>o=='d'?y.d.localeCompare(x.d):o=='y'?(x.y||9999)-(y.y||9999):key(x.a).localeCompare(key(y.a))||x.y-y.y);
+i=0;$('shelf').innerHTML=L.map((r,k)=>`<button class="p" data-k="${k}" style="--c:${col(r)}" aria-label="${esc(r.a+', '+r.t)}">${esc(r.a+'  '+r.t)}</button>`).join('');draw()}
+const el=new Map();
+function draw(){const S=$('stage'),keep=new Set();
+for(let k=Math.max(0,i-6);k<Math.min(L.length,i+7);k++){const r=L[k];keep.add(r);let e=el.get(r);
+if(!e){e=document.createElement('div');e.className='s';e.style.setProperty('--c',col(r));e.innerHTML=`<i>${esc(r.a)}</i><b>${esc(r.t)}</b><i>${r.y||''}</i>${r.img?`<img src="${esc(r.img)}" alt="" onerror="this.remove()">`:''}`;el.set(r,e);S.append(e)}
+const d=k-i;e.dataset.k=k;e.style.zIndex=20-Math.abs(d);
+e.style.transform=d?`translateX(${Math.sign(d)*(105+Math.abs(d)*30)}px) translateZ(-90px) rotateY(${-Math.sign(d)*62}deg)`:'none'}
+el.forEach((e,r)=>{if(!keep.has(r)){e.remove();el.delete(r)}});
+$('n').textContent=L.length?`${i+1} of ${L.length}`:'No matches. Try another search.';
+[...$('shelf').children].forEach((b,k)=>b.setAttribute('aria-current',k==i));
+const b=$('shelf').children[i];if(b)$('shelf').scrollTo({left:b.offsetLeft-$('shelf').offsetLeft-$('shelf').clientWidth/2,behavior:'smooth'});
+const r=L[i];$('info').innerHTML=r?`<h1>${esc(r.t)}</h1><p>${esc(r.a)}</p><dl>${[['Label',r.l],['Catalog number',r.c],['Pressing year',r.y||'Unknown'],['Format',r.f],['Genre',r.g],['Added',r.d.slice(0,10)]].filter(x=>x[1]).map(x=>`<dt>${x[0]}</dt><dd>${esc(x[1])}</dd>`).join('')}</dl><a href="https://www.discogs.com/release/${r.id}" target="_blank" rel="noopener">View on Discogs</a><p id="price"></p>`:'';price()}
+function go(k){i=Math.max(0,Math.min(L.length-1,k));draw()}
+const load=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}},save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+let auth=load('auth'),timer;
+async function api(path){const r=await fetch('https://api.discogs.com'+path+(path.includes('?')?'&':'?')+'token='+encodeURIComponent(auth.t));if(!r.ok)throw Error(r.status==401?'Discogs rejected the token. Check it and try again.':r.status==404?'Username not found.':r.status==429?'Discogs is rate limiting. Wait a minute and try again.':'Discogs returned error '+r.status+'.');return r.json()}
+function show(){$('setup').hidden=true;$('app').hidden=false;el.forEach(e=>e.remove());el.clear();filter()}
+async function sync(){$('msg').textContent='Loading your records…';try{const all=[];let p=1,n=1;do{const j=await api(`/users/${encodeURIComponent(auth.u)}/collection/folders/0/releases?per_page=100&page=${p}`);n=j.pagination.pages;for(const x of j.releases){const b=x.basic_information;all.push({a:b.artists.map(a=>a.name.replace(/ \(\d+\)/,'')).join(', '),t:b.title,l:[...new Set(b.labels.map(l=>l.name))].join(', '),c:b.labels[0]?.catno||'',f:b.formats.map(f=>[f.name,...(f.descriptions||[])].join(', ')).join('; '),g:(b.styles?.length?b.styles:b.genres||[]).join(', '),y:b.year||0,id:b.id,d:x.date_added,img:b.cover_image})}}while(++p<=n);D=all;save('records',D);save('auth',auth);$('msg').textContent='';show()}catch(e){$('msg').textContent=e instanceof TypeError?'Could not reach Discogs. Check your connection.':e.message}}
+function price(){clearTimeout(timer);const r=L[i];if(!r)return;timer=setTimeout(async()=>{try{const j=await api(`/marketplace/stats/${r.id}?curr_abbr=USD`);if(L[i]===r&&$('price'))$('price').textContent=j.lowest_price?`${j.num_for_sale} for sale, from $${j.lowest_price.value.toFixed(2)}`:'None for sale right now.'}catch{}},900)}
+$('setup').onsubmit=e=>{e.preventDefault();auth={u:$('u').value.trim(),t:$('t').value.trim()};sync()};
+$('sync').onclick=sync;$('forget').onclick=()=>{try{localStorage.clear()}catch{}location.reload()};
+let x=null,start=0,moved=false;const S=$('stage');
+S.onpointerdown=e=>{x=e.clientX;start=i;moved=false};
+addEventListener('pointermove',e=>{if(x===null)return;const n=Math.round((x-e.clientX)/35);if(n){moved=true}if(moved)go(start+n)});
+addEventListener('pointerup',()=>x=null);addEventListener('pointercancel',()=>x=null);
+S.onclick=e=>{const s=e.target.closest('.s');if(s&&!moved)go(+s.dataset.k)};
+S.onkeydown=e=>{if(e.key=='ArrowRight')go(i+1);if(e.key=='ArrowLeft')go(i-1)};
+$('prev').onclick=()=>go(i-1);$('next').onclick=()=>go(i+1);
+$('shelf').onclick=e=>{const b=e.target.closest('.p');if(b)go(+b.dataset.k)};
+$('q').oninput=$('o').onchange=()=>{el.forEach(e=>e.remove());el.clear();filter()};
+if(auth){D=load('records')||[];D.length?show():sync()}
+</script></body></html>
