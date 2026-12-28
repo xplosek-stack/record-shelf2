@@ -37,15 +37,22 @@ li{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bott
 @media(orientation:landscape) and (max-height:520px){#det{display:grid;grid-template-columns:40% 1fr;gap:0 20px;align-content:start}#det>.x{grid-column:1/-1;justify-self:start}.art{width:min(30vw,220px)}}
 #stage .s{background:none;box-shadow:none;overflow:visible;transform-style:preserve-3d;display:block}
 .f{position:absolute;inset:0;overflow:hidden;background:var(--c);box-shadow:inset 0 0 0 1px #fff3;transform:translateZ(var(--t))}
-.e{position:absolute;top:0;left:0;width:var(--t);height:100%;overflow:hidden;writing-mode:vertical-rl;white-space:nowrap;font:700 8px/var(--t) 'Bricolage Grotesque',system-ui,sans-serif;text-align:center;color:#fff;text-shadow:0 0 3px #000;background:linear-gradient(#0006,#0006),var(--art,none) left/cover,var(--c);box-shadow:inset 0 0 0 1px #fff4;transform-origin:left;transform:rotateY(-90deg);opacity:var(--o)}
+.e{position:absolute;top:0;left:0;width:var(--t);height:100%;overflow:hidden;writing-mode:vertical-rl;white-space:nowrap;font:700 calc(var(--t)*.9)/var(--t) 'Bricolage Grotesque',system-ui,sans-serif;text-align:center;color:#fff;text-shadow:0 0 3px #000;background:linear-gradient(#0006,#0006),var(--art,none) left/cover,var(--c);box-shadow:inset 0 0 0 1px #fff4;transform-origin:left;transform:rotateY(-90deg);opacity:var(--o)}
 .s.r .e{left:auto;right:0;transform-origin:right;transform:rotateY(90deg)}
+#bin{height:min(60vh,460px);min-height:320px;position:relative;touch-action:none;perspective:900px;perspective-origin:50% 35%;user-select:none;-webkit-user-select:none}
+.b{position:absolute;left:50%;top:13%;width:var(--w);height:var(--w);margin-left:calc(var(--w)/-2);transform-origin:bottom;background:var(--c);box-shadow:0 -1px 0 #fff5,0 0 10px #0008;overflow:hidden;color:#fff;padding:14px;font-size:20px}
+.b img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;-webkit-touch-callout:none}
+#az{display:flex;flex-wrap:wrap;justify-content:center}#az button{border:0;padding:6px 7px}#az [aria-current=true]{text-decoration:underline}
+#cap small{display:block;color:var(--mut)}
+.crate{display:none}@media(orientation:landscape){.crate{display:block}.row.crate{display:flex}#bin,#az{display:none}#stage{height:max(200px,calc(100vh - 190px))}}
 </style></head><body><main>
 <form id="setup"><p>Connect your Discogs collection. Your token stays on this device.</p><input id="u" value="xplosek" aria-label="Discogs username" autocapitalize="off" required><input id="t" type="password" placeholder="Personal access token" aria-label="Personal access token" required><button>Load my records</button></form>
 <p id="msg" role="status"></p><div id="app" hidden>
 <div class="bar"><input id="q" type="search" placeholder="Search records" aria-label="Search records"><select id="o" aria-label="Sort by"><option value="a">Artist</option><option value="y">Year</option><option value="d">Newest added</option></select></div>
-<div id="stage" tabindex="0" aria-label="Record crate. Drag to browse, pinch to zoom, tap to open."></div>
-<div id="cap" aria-live="polite"></div>
-<div class="row" style="justify-content:center"><button id="z" type="button">Stack up</button></div>
+<div id="bin" tabindex="0" aria-label="Record bin. Swipe down to flip forward, up to flip back, tap to open."></div>
+<div class="crate" id="stage" tabindex="0" aria-label="Record crate. Drag to browse, pinch to zoom, tap to open."></div>
+<div id="cap" aria-live="polite"></div><div id="az"></div>
+<div class="row crate" style="justify-content:center"><button id="z" type="button">Stack up</button></div>
 <p><button id="sync">Sync with Discogs</button> <button id="forget">Forget token</button></p></div></main><div id="det" role="dialog" aria-modal="true" hidden></div>
 <script>
 let D=[];
@@ -56,15 +63,41 @@ const key=s=>s.replace(/^(the|a) /i,'');
 let L=[],pos=0,z=1,vel=0,raf;
 const lerp=(a,b,t)=>a+(b-a)*t,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const S=$('stage');
-const gap=()=>lerp(17,34,z);
+const gap=()=>lerp(17,30,z);
 let P0=450,H=230,za;
 function filter(){const q=$('q').value.toLowerCase(),o=$('o').value;
 L=D.filter(r=>(r.a+' '+r.t+' '+r.l+' '+r.y).toLowerCase().includes(q));
 L.sort((x,y)=>o=='d'?y.d.localeCompare(x.d):o=='y'?(x.y||9999)-(y.y||9999):key(x.a).localeCompare(key(y.a))||x.y-y.y);
-pos=0;S.innerHTML=L.map(r=>`<div class="s" style="--c:${col(r)};${r.img?`--art:url('${esc(r.img)}')`:''}"><div class="f"><span>${esc(r.a+'  '+r.t)}</span>${r.img?`<img loading="lazy" src="${esc(r.img)}" alt="" onerror="this.remove()">`:''}</div><em class="e">${esc(r.a+'  '+r.t)}</em></div>`).join('');draw()}
-function draw(){pos=clamp(pos,0,Math.max(0,L.length-1));
+pos=0;cards.forEach(e=>e.remove());cards.clear();
+$('az').innerHTML=o=='a'?[...new Set(L.map(letter))].map(c=>`<button type="button">${esc(c)}</button>`).join(''):'';
+S.innerHTML=L.map(r=>`<div class="s" style="--c:${col(r)};${r.img?`--art:url('${esc(r.img)}')`:''}"><div class="f"><span>${esc(r.a+'  '+r.t)}</span>${r.img?`<img loading="lazy" src="${esc(r.img)}" alt="" onerror="this.remove()">`:''}</div><em class="e">${esc(r.a+'  '+r.t)}</em></div>`).join('');draw()}
+const portrait=()=>matchMedia('(orientation:portrait)').matches;
+const letter=r=>key(r.a)[0].toUpperCase();
+const B=$('bin'),cards=new Map();
+function draw(){portrait()?drawBin():drawCrate()}
+function drawBin(){pos=clamp(pos,0,Math.max(0,L.length-1));
+const W=Math.min(B.clientWidth*.74,B.clientHeight*.66);B.style.setProperty('--w',W+'px');
+const keep=new Set();
+for(let k=Math.max(0,Math.floor(pos)-3);k<Math.min(L.length,Math.ceil(pos)+10);k++){const r=L[k],d=k-pos;keep.add(r);let e=cards.get(r);
+if(!e){e=document.createElement('div');e.className='b';e.style.setProperty('--c',col(r));e.innerHTML=esc(r.a+', '+r.t)+(r.img?`<img src="${esc(r.img)}" alt="" draggable="false" onerror="this.remove()">`:'');e.r=r;cards.set(r,e);B.append(e)}
+const f=clamp(-d,0,1),back=Math.max(d,0);
+e.style.zIndex=d<0?2000+Math.round(d*10):1000-Math.round(d*10);
+e.style.transform=`translateY(${-back*6}px) translateZ(${-back*12}px) rotateX(${-f*112+Math.min(0,d+1)*3}deg)`;
+e.style.filter=`brightness(${d<0?1-f*.6:1-Math.min(back,8)*.04})`}
+cards.forEach((e,r)=>{if(!keep.has(r)){e.remove();cards.delete(r)}});
+const n=Math.round(pos),r=L[n];$('cap').innerHTML=r?`<b>${esc(r.a)}</b>${esc(r.t)}<small>${n+1} / ${L.length}</small>`:'No matches. Try another search.';
+[...$('az').children].forEach(b=>b.setAttribute('aria-current',!!r&&b.textContent==letter(r)))}
+function settle(t){cancelAnimationFrame(raf);t=clamp(Math.round(t),0,Math.max(0,L.length-1));const step=()=>{pos+=(t-pos)*.2;if(Math.abs(t-pos)<.005)pos=t;draw();if(pos!==t)raf=requestAnimationFrame(step)};step()}
+let y=null,y0=0,p0=0,v=0,ly=0;
+B.onpointerdown=e=>{cancelAnimationFrame(raf);B.setPointerCapture(e.pointerId);y=y0=ly=e.clientY;p0=pos;v=0};
+B.onpointermove=e=>{if(y===null)return;v=(e.clientY-ly)/130;ly=e.clientY;pos=p0+(e.clientY-y0)/130;draw()};
+B.onpointerup=e=>{if(y===null)return;y=null;if(Math.abs(e.clientY-y0)<8){const r=L[Math.round(pos)];if(r)open_(r)}else settle(pos+clamp(v*7,-8,8))};
+B.onpointercancel=()=>{y=null;settle(pos)};
+B.onkeydown=e=>{if(e.key=='ArrowDown')settle(Math.round(pos)+1);else if(e.key=='ArrowUp')settle(Math.round(pos)-1);else if(e.key=='Enter'&&L[Math.round(pos)])open_(L[Math.round(pos)])};
+$('az').onclick=e=>{if(e.target.tagName=='BUTTON'){const k=L.findIndex(r=>letter(r)==e.target.textContent);if(k>=0){cancelAnimationFrame(raf);pos=k;draw()}}};
+function drawCrate(){pos=clamp(pos,0,Math.max(0,L.length-1));
 const g=gap();H=Math.min((S.clientHeight-10)/1.4,240);P0=H*1.9;const w=lerp(16,H,clamp(z*1.5,0,1));
-S.style.perspective=P0+'px';S.style.setProperty('--t',11*z+'px');
+S.style.perspective=P0+'px';S.style.setProperty('--t',Math.max(3,H*.025)*z+'px');
 S.style.setProperty('--h',H+'px');S.style.setProperty('--w',w+'px');S.style.setProperty('--o',clamp(z*2.5,0,1));S.style.setProperty('--so',clamp(1-z*3,0,1));
 const max=S.clientWidth/2*(1+z*.3)+40;
 [...S.children].forEach((e,k)=>{const d=k-pos,x=d*g+clamp(d,-1,1)*z*10;e.hidden=Math.abs(x)>max;if(e.hidden)return;
@@ -92,7 +125,7 @@ S.onpointerup=S.onpointercancel=up;
 S.addEventListener('wheel',e=>{e.preventDefault();if(e.ctrlKey)zoomTo(e.deltaY<0?1:0);else{pos+=(e.deltaX||e.deltaY)/60;draw()}},{passive:false});
 document.addEventListener('gesturestart',e=>e.preventDefault());
 S.onkeydown=e=>{if(e.key=='ArrowRight')pos++;else if(e.key=='ArrowLeft')pos--;else if(e.key=='Enter'){const r=L[Math.round(pos)];if(r)open_(r);return}else return;pos=Math.round(pos);draw()};
-$('z').onclick=()=>zoomTo(z<.5?1:0);addEventListener('resize',draw);
+$('z').onclick=()=>zoomTo(z<.5?1:0);addEventListener('resize',()=>portrait()?settle(pos):draw());
 $('q').oninput=$('o').onchange=filter;
 const list=a=>`<dl>${a.filter(x=>x[1]).map(x=>`<dt>${esc(x[0])}</dt><dd>${esc(x[1])}</dd>`).join('')}</dl>`;
 let cur;
