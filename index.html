@@ -39,7 +39,7 @@ li{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bott
 .f{position:absolute;inset:0;overflow:hidden;background:var(--c);box-shadow:inset 0 0 0 1px #fff3;transform:translateZ(var(--t))}
 .e{position:absolute;top:0;left:0;width:var(--t);height:100%;overflow:hidden;writing-mode:vertical-rl;white-space:nowrap;padding-top:8px;font:400 var(--fs)/var(--t) 'Bricolage Grotesque',system-ui,sans-serif;display:flex;gap:6px;padding-bottom:8px;color:#fff;text-shadow:0 0 3px #000;background:linear-gradient(#0006,#0006),var(--art,none) left/cover,var(--c);box-shadow:inset 0 0 0 1px #fff4;transform-origin:left;transform:rotateY(-90deg);opacity:var(--o)}
 .s.r .e{left:auto;right:0;transform-origin:right;transform:rotateY(90deg)}
-#bin{height:min(60vh,460px);min-height:320px;position:relative;touch-action:none;perspective:900px;perspective-origin:50% 35%;user-select:none;-webkit-user-select:none}
+#bin{height:min(60vh,460px);min-height:320px;position:relative;touch-action:none;overflow:hidden;perspective:1200px;perspective-origin:50% 35%;user-select:none;-webkit-user-select:none}
 .b{position:absolute;left:50%;top:13%;width:var(--w);height:var(--w);margin-left:calc(var(--w)/-2);transform-origin:bottom;background:var(--c);box-shadow:0 -1px 0 #fff5,0 0 10px #0008;overflow:hidden;color:#fff;padding:14px;font-size:20px}
 .b img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;-webkit-touch-callout:none}
 #az{display:flex;justify-content:safe center;overflow-x:auto;position:relative}#az button{flex:none;border:0;padding:8px 9px}#az [aria-current=true]{font-weight:700;text-decoration:underline}
@@ -95,7 +95,7 @@ for(let k=Math.max(0,Math.floor(pos)-3);k<Math.min(L.length,Math.ceil(pos)+10);k
 if(!e){e=document.createElement('div');e.className='b';e.style.setProperty('--c',col(r));e.innerHTML=esc(r.a+', '+r.t)+(r.img?`<img src="${esc(r.img)}" alt="" draggable="false" onerror="this.remove()">`:'');e.r=r;cards.set(r,e);B.append(e)}
 const f=clamp(-d,0,1),back=Math.max(d,0);
 e.style.zIndex=d<0?2000+Math.round(d*10):1000-Math.round(d*10);
-e.style.transform=`translateY(${-back*6}px) translateZ(${-back*12}px) rotateX(${-f*112+Math.min(0,d+1)*3}deg)`;
+e.style.transform=`translateY(${-back*6}px) translateZ(${-back*12}px) rotateX(${-f*90+Math.min(0,d+1)*3}deg)`;
 e.style.filter=`brightness(${d<0?1-f*.6:1-Math.min(back,8)*.04})`}
 cards.forEach((e,r)=>{if(!keep.has(r)){e.remove();cards.delete(r)}});
 const n=Math.round(pos),r=L[n];$('cap').innerHTML=r?`<b>${esc(r.a)}</b>${esc(r.t)}<small>${n+1} / ${L.length}</small>`:'No matches. Try another search.';
