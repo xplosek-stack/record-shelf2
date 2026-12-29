@@ -150,8 +150,8 @@ else if(tab=='Version')body=list([['Label',r.l],['Catalog number',r.c],['Format'
 else body=list([['Record condition',r.m],['Sleeve condition',r.s],['My notes',r.n],['Added',r.d.slice(0,10)]])+(full?`<p class="pre">${esc(full.notes||'No release notes.')}</p>`:wait);
 V.style.setProperty('--c',col(r));
 V.innerHTML=`<button class="x">Back to crate</button><div><div class="art"><i></i><div></div>${r.img?`<img src="${esc(r.img)}" alt="Cover of ${esc(r.t)}">`:''}</div><h1>${esc(r.t)}</h1><p>${esc(r.a)}</p><p>${esc([r.y||'',r.g].filter(Boolean).join(', '))}</p></div><div><div class="tabs" role="tablist">${['Album','Version','Notes'].map(t=>`<button role="tab" aria-selected="${t==tab}">${t}</button>`).join('')}</div>${body}<p><a href="https://open.spotify.com/search/${encodeURIComponent(r.a.replace(/\*/g,'')+' '+r.t)}" target="_blank" rel="noopener">Find on Spotify</a></p><a href="https://www.discogs.com/release/${r.id}" target="_blank" rel="noopener">View on Discogs</a></div>`};
-V.onclick=e=>{if(e.target.closest('.x')){cur=null;V.hidden=true;document.body.style.overflow=''}else if(e.target.role=='tab'){tab=e.target.textContent;paint()}};
-V.hidden=false;V.scrollTop=0;document.body.style.overflow='hidden';paint();
+V.onclick=e=>{if(e.target.closest('.x')){cur=null;V.hidden=true;$('app').style.visibility='';document.body.style.overflow=''}else if(e.target.role=='tab'){tab=e.target.textContent;paint()}};
+V.hidden=false;$('app').style.visibility='hidden';V.scrollTop=0;document.body.style.overflow='hidden';paint();
 try{full=await api(`/releases/${r.id}`);paint();stats=await api(`/marketplace/stats/${r.id}?curr_abbr=USD`);paint()}catch(e){err='Could not load details. Go back and try again.';paint()}}
 const load=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}},save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 let auth=load('auth'),timer;
